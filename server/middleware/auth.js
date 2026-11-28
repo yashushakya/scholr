@@ -30,19 +30,34 @@ exports.auth = async (req, res, next) => {
 
     // Single-device login: the token's session id must be the user's current one
     const account = await User.findById(req.user.id).select(
-      "activeSessionId"
+      "activeSessionId activeSessionExpires"
     );
     if (!account) {
       return res.status(401).json({ success: false, message: "User not found" });
     }
-    if (account.activeSessionId && account.activeSessionId !== req.user.sid) {
+    // No server-side session (logged out, or a token issued before
+    // single-device login existed): the token must not be accepted.
+    if (!account.activeSessionId || !req.user.sid) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_ENDED",
+        message: "You have been logged out. Please log in again.",
+      });
+    }
+    if (account.activeSessionId !== req.user.sid) {
       return res.status(401).json({
         success: false,
         code: "SESSION_REPLACED",
         message: "You were logged out because your account was used on another device.",
       });
     }
-
+    if (account.activeSessionExpires && account.activeSessionExpires <= new Date()) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_EXPIRED",
+        message: "Your session expired. Please log in again.",
+      });
+    }
     next();
   } catch (error) {
     return res.status(401).json({

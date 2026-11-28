@@ -189,5 +189,24 @@ describe('🔐 Auth Routes', () => {
       const again = await login()
       expect(again.statusCode).toBe(200)
     })
+
+    it('a token should stop working after logout', async () => {
+      const first = await login()
+      await request(app)
+        .post('/api/v1/auth/logout')
+        .set('Authorization', `Bearer ${first.body.token}`)
+      const res = await request(app)
+        .post('/api/v1/auth/changepassword')
+        .set('Authorization', `Bearer ${first.body.token}`)
+        .send({ oldPassword: 'x', newPassword: 'y' })
+      expect(res.statusCode).toBe(401)
+      expect(res.body.code).toBe('SESSION_ENDED')
+    })
+
+    it('simultaneous logins should not both succeed', async () => {
+      const results = await Promise.all([login(), login(), login()])
+      const ok = results.filter((r) => r.statusCode === 200)
+      expect(ok.length).toBe(1)
+    })
   })
 })

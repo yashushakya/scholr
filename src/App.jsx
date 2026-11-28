@@ -50,6 +50,18 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Tabs in the same browser share one session: when another tab logs in or
+  // out (the stored token changes), reload so this tab picks up the change.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === "token" && e.oldValue !== e.newValue) {
+        window.location.reload()
+      }
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
+  }, [])
+
   return (
     <div className="flex min-h-screen w-screen flex-col bg-richblack-900 font-inter">
       <Navbar />

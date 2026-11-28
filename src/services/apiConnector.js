@@ -8,7 +8,11 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     const code = error?.response?.data?.code
-    if (code === "SESSION_REPLACED" || code === "SESSION_EXPIRED") {
+    if (
+      code === "SESSION_REPLACED" ||
+      code === "SESSION_EXPIRED" ||
+      code === "SESSION_ENDED"
+    ) {
       localStorage.removeItem("token")
       localStorage.removeItem("user")
       sessionStorage.setItem(

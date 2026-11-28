@@ -203,15 +203,26 @@ exports.login = async (req, res) => {
         { expiresIn: Math.floor(SESSION_TTL_MS / 1000) }
       )
 
-      // Replacing activeSessionId invalidates the previous device's token
-      await User.updateOne(
-        { _id: user._id },
-        {
-          activeSessionId: sessionId,
-          activeSessionExpires: new Date(Date.now() + SESSION_TTL_MS),
-          activeSessionDevice: describeDevice(req.headers["user-agent"]),
-        }
-      )
+      // Replacing activeSessionId invalidates the previous device's token.
+      // Without forceLogout this is a compare-and-swap on the session we just
+      // read, so two simultaneous logins can't both succeed.
+      const filter = forceLogout
+        ? { _id: user._id }
+        : { _id: user._id, activeSessionId: user.activeSessionId || null }
+      const result = await User.updateOne(filter, {
+        activeSessionId: sessionId,
+        activeSessionExpires: new Date(Date.now() + SESSION_TTL_MS),
+        activeSessionDevice: describeDevice(req.headers["user-agent"]),
+      })
+      if (result.matchedCount === 0) {
+        return res.status(409).json({
+          success: false,
+          code: "ALREADY_LOGGED_IN",
+          message:
+            "This account is already logged in on another device. Log out from that device to continue?",
+          device: "another device",
+        })
+      }
 
       user.token = token
       user.password = undefined
