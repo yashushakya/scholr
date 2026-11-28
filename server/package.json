@@ -25,6 +25,9 @@
   "author": "",
   "license": "ISC",
   "description": "",
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@sparticuz/chromium": "^123.0.0",
     "axios": "^1.21.0",
