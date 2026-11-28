@@ -44,7 +44,7 @@
 
 // export default Course_Slider
 
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import Course_Card from "./Course_Card"
 
 const COURSES_PER_PAGE = 6 // 3 columns x 2 rows on large screens
@@ -66,6 +66,7 @@ function getPageNumbers(current, total) {
 
 function Course_Slider({ Courses }) {
   const [currentPage, setCurrentPage] = useState(1)
+  const topRef = useRef(null)
 
   const totalPages = Math.ceil((Courses?.length || 0) / COURSES_PER_PAGE)
 
@@ -82,7 +83,7 @@ function Course_Slider({ Courses }) {
   const goToPage = (page) => {
     if (page < 1 || page > totalPages) return
     setCurrentPage(page)
-    window.scrollTo({ top: 0, behavior: "smooth" })
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
   }
 
   if (!Courses?.length) {
@@ -90,9 +91,12 @@ function Course_Slider({ Courses }) {
   }
 
   return (
-    <div className="bg-[#060d1a]">
-      {/* Courses grid */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div ref={topRef} className="scroll-mt-24 bg-[#060d1a]">
+      {/* Courses grid (key re-runs the fade-in on every page change) */}
+      <div
+        key={currentPage}
+        className="catalog-fade-in grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+      >
         {currentCourses.map((course, i) => (
           <Course_Card
             key={course?._id || i}

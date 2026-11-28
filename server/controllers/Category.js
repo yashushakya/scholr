@@ -43,60 +43,52 @@ exports.showAllCategories = async (req, res) => {
   }
 }
 
+// Populate options shared by every course list on the catalog page:
+// published only, with instructor name and ratings so cards can render fully.
+const publishedCoursesPopulate = {
+  path: "courses",
+  match: { status: "Published" },
+  populate: [
+    { path: "instructor", select: "firstName lastName image" },
+    { path: "ratingAndReviews", select: "rating" },
+  ],
+}
+
 exports.categoryPageDetails = async (req, res) => {
   try {
     const { categoryId } = req.body
 
     // Get courses for the specified category
     const selectedCategory = await Category.findById(categoryId)
-      .populate({
-        path: "courses",
-        match: { status: "Published" },
-        populate: "ratingAndReviews",
-      })
+      .populate(publishedCoursesPopulate)
       .exec()
 
-    console.log("SELECTED COURSE", selectedCategory)
-    // Handle the case when the category is not found
     if (!selectedCategory) {
-      console.log("Category not found.")
       return res
         .status(404)
         .json({ success: false, message: "Category not found" })
     }
-    // Handle the case when there are no courses
-    if (selectedCategory.courses.length === 0) {
-      console.log("No courses found for the selected category.")
-      return res.status(404).json({
-        success: false,
-        message: "No courses found for the selected category.",
-      })
-    }
+    // An empty category is valid: the page shows an empty state instead of an error.
 
-    // Get courses for other categories
-    const categoriesExceptSelected = await Category.find({
-      _id: { $ne: categoryId },
-    })
-    let differentCategory = await Category.findOne(
-      categoriesExceptSelected[getRandomInt(categoriesExceptSelected.length)]
-        ._id
-    )
-      .populate({
-        path: "courses",
-        match: { status: "Published" },
-      })
+    // Pick a random other category that has published courses, if any
+    const otherCategories = await Category.find({ _id: { $ne: categoryId } })
+      .populate(publishedCoursesPopulate)
       .exec()
-    console.log()
-    // Get top-selling courses across all categories
-    const allCategories = await Category.find()
-      .populate({
-        path: "courses",
-        match: { status: "Published" },
-      })
-      .exec()
-    const allCourses = allCategories.flatMap((category) => category.courses)
+    const nonEmptyOthers = otherCategories.filter((c) => c.courses.length > 0)
+    const differentCategory = nonEmptyOthers.length
+      ? nonEmptyOthers[getRandomInt(nonEmptyOthers.length)]
+      : null
+
+    // Most enrolled courses across all categories
+    const allCourses = [
+      ...selectedCategory.courses,
+      ...otherCategories.flatMap((category) => category.courses),
+    ]
     const mostSellingCourses = allCourses
-      .sort((a, b) => b.sold - a.sold)
+      .sort(
+        (a, b) =>
+          (b.studentsEnroled?.length || 0) - (a.studentsEnroled?.length || 0)
+      )
       .slice(0, 10)
 
     res.status(200).json({

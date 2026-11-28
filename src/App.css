@@ -279,3 +279,25 @@ details > summary::-webkit-details-marker {
 .section_heading {
   @apply text-2xl font-bold text-[#f0f9ff] lg:text-4xl;
 }
+
+/* Catalog: fade/slide-in for course grids and sections */
+@keyframes catalogFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.catalog-fade-in {
+  animation: catalogFadeIn 0.45s ease-out both;
+}
+.catalog-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.catalog-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-fade-in { animation: none; }
+  .catalog-reveal { opacity: 1; transform: none; transition: none; }
+}
