@@ -1,6 +1,8 @@
 // server/models/Certificate.js
 const mongoose = require("mongoose")
-const { v4: uuidv4 } = require("uuid")
+// Node's built-in UUID; the uuid package (v12+) is ESM-only and can't be
+// require()d on Vercel
+const { randomUUID: uuidv4 } = require("crypto")
 
 const certificateSchema = new mongoose.Schema(
   {
