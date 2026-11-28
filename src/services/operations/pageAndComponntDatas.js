@@ -3,8 +3,8 @@ import { toast } from "react-hot-toast"
 import { apiConnector } from "../apiConnector"
 import { catalogData } from "../apis"
 
+// The catalog page shows its own skeleton while loading, so no loading toast here.
 export const getCatalogPageData = async (categoryId) => {
-  const toastId = toast.loading("Loading...")
   let result = []
   try {
     const response = await apiConnector(
@@ -23,6 +23,5 @@ export const getCatalogPageData = async (categoryId) => {
     toast.error(error.message)
     result = error.response?.data
   }
-  toast.dismiss(toastId)
   return result
 }

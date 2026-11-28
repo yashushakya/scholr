@@ -22,9 +22,26 @@ const PORT = process.env.PORT || 4000;
 // Middlewares
 app.use(express.json());
 app.use(cookieParser());
+// Allowed browser origins: the deployed frontend, any extra comma-separated
+// origins in CORS_ORIGINS, and localhost on any port when NODE_ENV=development.
+const allowedOrigins = [
+  "https://scholr-9yus.vercel.app",
+  ...(process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
+];
+const LOCALHOST_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
 app.use(
   cors({
-    origin: "https://scholr-9yus.vercel.app",
+    origin: (origin, callback) => {
+      const allowed =
+        !origin || // same-origin requests and non-browser clients (curl, server-to-server)
+        allowedOrigins.includes(origin) ||
+        (process.env.NODE_ENV === "development" && LOCALHOST_ORIGIN.test(origin));
+      callback(null, allowed);
+    },
     credentials: true,
   })
 );
