@@ -56,6 +56,7 @@ function LoginForm() {
   }
 
   return (
+    <>
     <form
       onSubmit={handleOnSubmit}
       className="mt-6 flex w-full flex-col gap-y-4"
@@ -109,8 +110,10 @@ function LoginForm() {
       >
         Sign In
       </button>
-      {confirmationModal && <ConfirmationModal modalData={confirmationModal} />}
     </form>
+    {/* Rendered outside the form so its buttons can't re-submit the login */}
+    {confirmationModal && <ConfirmationModal modalData={confirmationModal} />}
+    </>
   )
 }
 

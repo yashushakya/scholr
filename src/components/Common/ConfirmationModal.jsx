@@ -12,10 +12,12 @@ export default function ConfirmationModal({ modalData }) {
         </p>
         <div className="flex items-center gap-x-4">
           <IconBtn
+            type="button"
             onclick={modalData?.btn1Handler}
             text={modalData?.btn1Text}
           />
           <button
+            type="button"
             className="cursor-pointer rounded-[4px] border border-[rgba(6,182,212,0.15)] bg-transparent px-5 py-2.5 text-sm font-semibold text-[#94a3b8] transition-all duration-150 hover:border-[#06b6d4] hover:text-[#06b6d4]"
             onClick={modalData?.btn2Handler}
           >
