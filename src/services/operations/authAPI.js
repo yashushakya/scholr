@@ -84,6 +84,18 @@ export function signUp(
   }
 }
 
+// Email inside the token already stored in this browser (null if none/invalid)
+const getLoggedInEmail = () => {
+  try {
+    const token = localStorage.getItem("token")
+    if (!token) return null
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+    return JSON.parse(atob(payload)).email || null
+  } catch {
+    return null
+  }
+}
+
 export function login(
   email,
   password,
@@ -92,6 +104,21 @@ export function login(
   onAlreadyLoggedIn
 ) {
   return async (dispatch) => {
+    // One account per browser: a login page left open in another tab must
+    // not replace the account that is already logged in here.
+    const loggedInEmail = getLoggedInEmail()
+    if (loggedInEmail) {
+      if (loggedInEmail.toLowerCase() !== email.trim().toLowerCase()) {
+        toast.error(
+          `Another user (${loggedInEmail}) is already logged in on this browser. Log out first to switch accounts.`
+        )
+      } else {
+        // Same account is already logged in (e.g. in another tab)
+        window.location.href = "/dashboard/my-profile"
+      }
+      return
+    }
+
     const toastId = toast.loading("Loading...")
     dispatch(setLoading(true))
     try {

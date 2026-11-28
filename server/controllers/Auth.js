@@ -166,14 +166,18 @@ exports.login = async (req, res) => {
     }
 
     // Find user with provided email
-    const user = await User.findOne({ email }).populate("additionalDetails")
+    // (emails are stored trimmed, so trim the input to match)
+    const user = await User.findOne({ email: String(email).trim() }).populate(
+      "additionalDetails"
+    )
 
     // If user not found with provided email
     if (!user) {
       // Return 401 Unauthorized status code with error message
       return res.status(401).json({
         success: false,
-        message: `User is not Registered with Us Please SignUp to Continue`,
+        code: "EMAIL_NOT_FOUND",
+        message: "No account found with this email. Please check it or sign up.",
       })
     }
 
@@ -240,7 +244,8 @@ exports.login = async (req, res) => {
     } else {
       return res.status(401).json({
         success: false,
-        message: `Password is incorrect`,
+        code: "WRONG_PASSWORD",
+        message: "Incorrect password. Please try again.",
       })
     }
   } catch (error) {
