@@ -121,7 +121,8 @@ localStorage.setItem("token", response.data.token)
         // Ask the user whether to log out of the other device from here
         if (onAlreadyLoggedIn) onAlreadyLoggedIn(error.response.data.device)
       } else {
-        toast.error("Login Failed")
+        // Show why it failed (wrong password, unregistered email, ...)
+        toast.error(error?.response?.data?.message || "Login Failed")
       }
     }
     dispatch(setLoading(false))
