@@ -9,6 +9,9 @@ const {
   getEnrolledCourses,
   instructorDashboard,
 } = require("../controllers/profile")
+const {
+  uploadNewIdentityDocument,
+} = require("../controllers/identityVerification")
 
 // ********************************************************************************************************
 //                                      Profile routes
@@ -21,4 +24,6 @@ router.get("/getUserDetails", auth, getAllUserDetails)
 router.get("/getEnrolledCourses", auth, getEnrolledCourses)
 router.put("/updateDisplayPicture", auth, updateDisplayPicture)
 router.get("/instructorDashboard", auth, isInstructor, instructorDashboard)
+// Instructor uploads a new identity document (after a rejection, or to replace a pending one)
+router.post("/identityDocument", auth, isInstructor, uploadNewIdentityDocument)
 module.exports = router

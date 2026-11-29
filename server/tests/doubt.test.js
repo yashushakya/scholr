@@ -12,24 +12,8 @@ const { chunkSegments } = require('../utils/rag/chunker')
 const User = require('../models/User')
 const Course = require('../models/Course')
 
-const signupAndLogin = async (email, accountType) => {
-  await request(app).post('/api/v1/auth/sendotp').send({ email })
-  const OTP = require('../models/OTP')
-  const otpDoc = await OTP.findOne({ email }).sort({ createdAt: -1 })
-  await request(app).post('/api/v1/auth/signup').send({
-    firstName: accountType,
-    lastName: 'Test',
-    email,
-    password: 'Test@1234',
-    confirmPassword: 'Test@1234',
-    accountType,
-    otp: otpDoc?.otp,
-  })
-  const res = await request(app)
-    .post('/api/v1/auth/login')
-    .send({ email, password: 'Test@1234' })
-  return res.body.token
-}
+// Instructors sign up with an identity document and are approved
+const { signupAndLogin } = require('./helpers')
 
 describe('Doubt solving access control', () => {
   let tokens = {}

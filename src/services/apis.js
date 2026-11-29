@@ -15,6 +15,15 @@ export const profileEndpoints = {
   GET_USER_DETAILS_API: BASE_URL + "/profile/getUserDetails",
   GET_USER_ENROLLED_COURSES_API: BASE_URL + "/profile/getEnrolledCourses",
   GET_INSTRUCTOR_DATA_API: BASE_URL + "/profile/instructorDashboard",
+  UPLOAD_IDENTITY_DOCUMENT_API: BASE_URL + "/profile/identityDocument",
+}
+
+// ADMIN ENDPOINTS (instructor identity verification)
+export const adminEndpoints = {
+  LIST_INSTRUCTORS_API: BASE_URL + "/admin/instructors",
+  INSTRUCTOR_DOCUMENT_API: (id) => `${BASE_URL}/admin/instructors/${id}/document`,
+  APPROVE_INSTRUCTOR_API: (id) => `${BASE_URL}/admin/instructors/${id}/approve`,
+  REJECT_INSTRUCTOR_API: (id) => `${BASE_URL}/admin/instructors/${id}/reject`,
 }
 
 // STUDENTS ENDPOINTS

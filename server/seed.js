@@ -100,6 +100,8 @@ async function main() {
       email: INSTRUCTOR.email,
       password: hashedPassword,
       accountType: "Instructor",
+      // Demo data: skip the identity document review
+      verificationStatus: "approved",
       additionalDetails: profile._id,
     })
     console.log(`Created instructor: ${INSTRUCTOR.email} / ${INSTRUCTOR.password}`)

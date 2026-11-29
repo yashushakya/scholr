@@ -7,7 +7,15 @@ const mailSender = require("../utils/mailSender")
 const { passwordUpdated } = require("../mail/templates/passwordUpdate")
 const Profile = require("../models/Profile")
 const crypto = require("crypto")
+const {
+  validateIdentityDocument,
+  uploadIdentityDocument,
+  deleteIdentityDocument,
+  removeTempFile,
+} = require("../utils/identityDocument")
 require("dotenv").config()
+
+const SIGNUP_ACCOUNT_TYPES = ["Student", "Instructor"]
 
 // Sessions auto-expire after 3 days (token, server record and cookie agree)
 const SESSION_TTL_MS = 3 * 24 * 60 * 60 * 1000
@@ -75,6 +83,14 @@ exports.signup = async (req, res) => {
         message: "All Fields are required",
       })
     }
+    // Only Student and Instructor accounts can be created by signing up.
+    // Admins are created with server/scripts/createAdmin.js.
+    if (!SIGNUP_ACCOUNT_TYPES.includes(accountType)) {
+      return res.status(400).json({
+        success: false,
+        message: "Account type must be Student or Instructor.",
+      })
+    }
     // Check if password and confirm password match
     if (password !== confirmPassword) {
       return res.status(400).json({
@@ -110,12 +126,29 @@ exports.signup = async (req, res) => {
       })
     }
 
+    // Instructors must provide an identity document; an admin approves it
+    // before they can upload content.
+    const isInstructor = accountType === "Instructor"
+    let identityDocument
+    if (isInstructor) {
+      const file = req.files && req.files.identityDocument
+      const check = validateIdentityDocument(file)
+      if (!check.ok) {
+        return res.status(400).json({ success: false, message: check.message })
+      }
+      try {
+        identityDocument = await uploadIdentityDocument(file, check.format)
+      } catch (error) {
+        console.error("Identity document upload failed:", error)
+        return res.status(500).json({
+          success: false,
+          message: "Could not upload the identity document. Please try again.",
+        })
+      }
+    }
+
     // Hash the password
     const hashedPassword = await bcrypt.hash(password, 10)
-
-    // Create the user
-    let approved = ""
-    approved === "Instructor" ? (approved = false) : (approved = true)
 
     // Create the Additional Profile For User
     const profileDetails = await Profile.create({
@@ -124,17 +157,26 @@ exports.signup = async (req, res) => {
       about: null,
       contactNumber: null,
     })
-    const user = await User.create({
-      firstName,
-      lastName,
-      email,
-      contactNumber,
-      password: hashedPassword,
-      accountType: accountType,
-      approved: approved,
-      additionalDetails: profileDetails._id,
-      image: `https://api.dicebear.com/5.x/initials/svg?seed=${firstName} ${lastName}`,
-    })
+    let user
+    try {
+      user = await User.create({
+        firstName,
+        lastName,
+        email,
+        contactNumber,
+        password: hashedPassword,
+        accountType: accountType,
+        verificationStatus: isInstructor ? "pending" : "not_required",
+        identityDocument,
+        additionalDetails: profileDetails._id,
+        image: `https://api.dicebear.com/5.x/initials/svg?seed=${firstName} ${lastName}`,
+      })
+    } catch (error) {
+      // Don't leave an orphaned private document behind
+      await deleteIdentityDocument(identityDocument)
+      throw error
+    }
+    user.password = undefined
 
     return res.status(200).json({
       success: true,
@@ -147,6 +189,10 @@ exports.signup = async (req, res) => {
       success: false,
       message: "User cannot be registered. Please try again.",
     })
+  } finally {
+    // The ID document's temp copy must not stay on disk, whichever way
+    // the request ended (no-op if the upload already removed it)
+    removeTempFile(req.files && req.files.identityDocument)
   }
 }
 

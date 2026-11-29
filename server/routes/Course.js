@@ -53,29 +53,35 @@ const {
   getProgressPercentage,
 } = require("../controllers/courseProgress")
 // Importing Middlewares
-const { auth, isInstructor, isStudent, isAdmin } = require("../middleware/auth")
+const {
+  auth,
+  isInstructor,
+  isApprovedInstructor,
+  isStudent,
+  isAdmin,
+} = require("../middleware/auth")
 
 // ********************************************************************************************************
 //                                      Course routes
 // ********************************************************************************************************
 
 // Courses can Only be Created by Instructors
-router.post("/createCourse", auth, isInstructor, createCourse)
+router.post("/createCourse", auth, isApprovedInstructor, createCourse)
 // AI-generated course description (Groq)
-router.post("/generateDescription", auth, isInstructor, generateCourseDescription)// Edit Course routes
-router.post("/editCourse", auth, isInstructor, editCourse)
+router.post("/generateDescription", auth, isApprovedInstructor, generateCourseDescription)// Edit Course routes
+router.post("/editCourse", auth, isApprovedInstructor, editCourse)
 //Add a Section to a Course
-router.post("/addSection", auth, isInstructor, createSection)
+router.post("/addSection", auth, isApprovedInstructor, createSection)
 // Update a Section
-router.post("/updateSection", auth, isInstructor, updateSection)
+router.post("/updateSection", auth, isApprovedInstructor, updateSection)
 // Delete a Section
-router.post("/deleteSection", auth, isInstructor, deleteSection)
+router.post("/deleteSection", auth, isApprovedInstructor, deleteSection)
 // Edit Sub Section
-router.post("/updateSubSection", auth, isInstructor, updateSubSection)
+router.post("/updateSubSection", auth, isApprovedInstructor, updateSubSection)
 // Delete Sub Section
-router.post("/deleteSubSection", auth, isInstructor, deleteSubSection)
+router.post("/deleteSubSection", auth, isApprovedInstructor, deleteSubSection)
 // Add a Sub Section to a Section
-router.post("/addSubSection", auth, isInstructor, createSubSection)
+router.post("/addSubSection", auth, isApprovedInstructor, createSubSection)
 // Get all Courses Under a Specific Instructor
 router.get("/getInstructorCourses", auth, isInstructor, getInstructorCourses)
 // Get all Registered Courses
