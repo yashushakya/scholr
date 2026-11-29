@@ -1,22 +1,27 @@
 import { apiConnector } from "../apiConnector"
-import { courseDoubtEndpoints } from "../apis"
+import { courseEndpoints } from "../apis"
 
-const { COURSE_DOUBT_API } = courseDoubtEndpoints
+const { ASK_DOUBT_API } = courseEndpoints
 
-export async function askCourseDoubt(question, courseId) {
+// Returns { answer, sources } or { error } with a message safe to show.
+export async function askDoubt(courseId, question, history, token) {
   try {
-    const response = await apiConnector("POST", COURSE_DOUBT_API, {
-      question,
-      courseId,
-    })
-
-    if (!response.data.success) {
-      throw new Error(response.data.message)
+    const response = await apiConnector(
+      "POST",
+      ASK_DOUBT_API,
+      { courseId, question, history },
+      { Authorization: `Bearer ${token}` }
+    )
+    if (!response?.data?.success) {
+      throw new Error(response?.data?.message)
     }
-
-    return response.data.answer
+    return { answer: response.data.answer, sources: response.data.sources || [] }
   } catch (error) {
-    console.log("ASK_COURSE_DOUBT API ERROR............", error)
-    return "Sorry, I couldn't get an answer right now. Please try again in a moment."
+    console.log("ASK_DOUBT API ERROR............", error)
+    return {
+      error:
+        error?.response?.data?.message ||
+        "Could not get an answer right now. Please try again.",
+    }
   }
 }

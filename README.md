@@ -32,7 +32,7 @@ Not a tutorial clone — every architectural decision was made from scratch incl
 | 📊 Analytics Dashboard | Enrollment + revenue charts via Recharts |
 | ✅ Integration Tests | 19 tests across auth, courses, certificates |
 | ✨ AI Course Description | Auto-generates course descriptions via Groq (Llama 3) based on title + tags |
-| 🤖 Ask a Doubt | Students ask natural-language questions about a course and get instant, context-grounded answers from a dedicated RAG microservice (Netra AI) |
+| 🤖 Ask a Doubt | Students ask natural-language questions about a course and get answers grounded in the lecture videos (transcribed with Whisper, retrieved by embeddings). Enrolled students only |
 
 ---
 
@@ -52,7 +52,7 @@ Not a tutorial clone — every architectural decision was made from scratch incl
 
 ## Tech Stack
 
-`React` `Redux Toolkit` `Tailwind CSS` `Node.js` `Express` `MongoDB` `Mongoose` `JWT` `bcrypt` `Brevo` `Cloudinary` `Puppeteer` `Recharts` `Jest` `Supertest` `Groq (Llama 3)` `LangChain` `FAISS`
+`React` `Redux Toolkit` `Tailwind CSS` `Node.js` `Express` `MongoDB` `Mongoose` `JWT` `bcrypt` `Brevo` `Cloudinary` `Puppeteer` `Recharts` `Jest` `Supertest` `Groq (Llama 3 + Whisper)` `Gemini Embeddings`
 
 ---
 
@@ -83,17 +83,17 @@ Not a tutorial clone — every architectural decision was made from scratch incl
           ┌────────────┼────────────────┐
           ▼            ▼                ▼
    ┌────────────┐ ┌──────────────┐ ┌───────────────────┐
-   │  MongoDB   │ │  Cloudinary  │ │   Netra AI API     │
-   │ (Database) │ │(Media Storage)│ │ (LangChain + FAISS)│
-   └────────────┘ └──────────────┘ │  RAG Q&A Service    │
-                                    └────────────────────┘
+   │  MongoDB   │ │  Cloudinary  │ │  Groq + Gemini APIs │
+   │ (Database  │ │(Media Storage)│ │ (Whisper, Llama,    │
+   │ + vectors) │ └──────────────┘ │  embeddings)        │
+   └────────────┘                   └────────────────────┘
 ```
 
-<<<<<<< HEAD
-The **Ask a Doubt** feature is served by [Netra AI](https://github.com/yashushakya/Netra-AI) — a separate Python microservice. Course content is embedded and indexed into a FAISS vector store; student questions are matched against that index via retrieval-augmented generation and answered using Groq's Llama 3, rather than relying on the LLM's raw knowledge alone.
-=======
+### Ask a Doubt (RAG over lecture videos)
 
->>>>>>> 2358c88 (first commit)
+When an instructor uploads a lecture, the server extracts the audio from Cloudinary, transcribes it with Groq Whisper and splits the transcript into timestamped chunks. Each chunk is embedded with the Gemini embedding API and stored in MongoDB (`TranscriptChunk`). When an enrolled student asks a question, the server checks enrollment, finds the closest chunks of that course by cosine similarity, and asks Groq's Llama to answer using only those excerpts, citing lecture and timestamp. Transcription runs in a background queue; progress is tracked in `SubSection.transcriptStatus`.
+
+Required server env vars: `GROQ_API_KEY`, `GEMINI_API_KEY`. Optional: `GROQ_WHISPER_MODEL`, `GROQ_CHAT_MODEL`, `GEMINI_EMBEDDING_MODEL`.
 
 ---
 
@@ -113,7 +113,8 @@ GET    /api/v1/course/getAllCourses             → Public listing
 POST   /api/v1/course/createCourse              → Instructor only
 POST   /api/v1/course/generateDescription       → AI-generated description (Groq)
 
-POST   /api/v1/profile/course-doubt             → Ask a question about a course (RAG, Netra AI)
+POST   /api/v1/course/askDoubt                  → Ask a question about a course (enrolled students / owner only)
+POST   /api/v1/course/retryTranscript           → Re-run transcription for a lecture (course instructor)
 
 GET    /api/v1/certificate/check/:courseId      → Check eligibility
 GET    /api/v1/certificate/download/:courseId   → Download PDF
@@ -151,7 +152,7 @@ Tests: 19 passed, 19 total.
 
 **AI integration without lock-in** — Used Groq's OpenAI-compatible API for fast, free-tier LLM calls instead of hardcoding to one vendor's SDK, keeping the integration swappable.
 
-**Grounded AI answers, not hallucinations** — "Ask a Doubt" doesn't just prompt an LLM blind. Course content is chunked and embedded into a FAISS vector index, and student questions are answered using retrieval-augmented generation, so responses stay grounded in actual course material.
+**Grounded AI answers, not hallucinations** — "Ask a Doubt" doesn't just prompt an LLM blind. Lecture transcripts are chunked and embedded, and student questions are answered from the retrieved excerpts with timestamp citations, so responses stay grounded in what the instructor actually taught.
 
 ---
 

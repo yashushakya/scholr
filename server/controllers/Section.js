@@ -1,6 +1,7 @@
 const Section = require("../models/Section")
 const Course = require("../models/Course")
 const SubSection = require("../models/Subsection")
+const { deleteChunksForSubSections } = require("../utils/rag/ingest")
 // CREATE a new section
 exports.createSection = async (req, res) => {
   try {
@@ -104,6 +105,7 @@ exports.deleteSection = async (req, res) => {
     }
     // Delete the associated subsections
     await SubSection.deleteMany({ _id: { $in: section.subSection } })
+    await deleteChunksForSubSections(section.subSection)
 
     await Section.findByIdAndDelete(sectionId)
 

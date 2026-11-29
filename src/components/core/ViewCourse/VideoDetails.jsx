@@ -9,6 +9,7 @@ import { BigPlayButton, Player } from "video-react"
 import { markLectureAsComplete } from "../../../services/operations/courseDetailsAPI"
 import { updateCompletedLectures } from "../../../slices/viewCourseSlice"
 import IconBtn from "../../Common/IconBtn"
+import DoubtPanel from "./DoubtPanel"
 
 const VideoDetails = () => {
   const { courseId, sectionId, subSectionId } = useParams()
@@ -216,6 +217,12 @@ const VideoDetails = () => {
 
       <h1 className="mt-4 text-3xl font-semibold text-[#f0f9ff]">{videoData?.title}</h1>
       <p className="pt-2 pb-6 text-[#94a3b8]">{videoData?.description}</p>
+
+      <DoubtPanel
+        courseId={courseId}
+        currentSubSectionId={subSectionId}
+        onSeek={(sec) => playerRef.current?.seek(sec)}
+      />
     </div>
   )
 }

@@ -71,6 +71,12 @@ app.get("/", (req, res) => {
 if (process.env.NODE_ENV !== "test") {
   database.connect();
   cloudinaryConnect();
+  // Resume transcript jobs interrupted by a restart
+  require("mongoose").connection.once("open", () => {
+    require("./utils/rag/ingest")
+      .requeueStuck()
+      .catch((e) => console.error("requeueStuck:", e.message))
+  });
   app.listen(PORT, () => {
     console.log(`App is listening at ${PORT}`);
   });

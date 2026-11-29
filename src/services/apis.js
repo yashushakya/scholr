@@ -27,6 +27,7 @@ export const studentEndpoints = {
 // COURSE ENDPOINTS
 export const courseEndpoints = {
   GENERATE_DESCRIPTION_API: BASE_URL + "/course/generateDescription",
+  ASK_DOUBT_API: BASE_URL + "/course/askDoubt",
   GET_ALL_COURSE_API: BASE_URL + "/course/getAllCourses",
   COURSE_DETAILS_API: BASE_URL + "/course/getCourseDetails",
   EDIT_COURSE_API: BASE_URL + "/course/editCourse",
@@ -77,9 +78,4 @@ export const certificateEndpoints = {
   CHECK_CERTIFICATE_API: BASE_URL + "/certificate/check",
   DOWNLOAD_CERTIFICATE_API: BASE_URL + "/certificate/download",
   VERIFY_CERTIFICATE_API: BASE_URL + "/certificate/verify",
-}
-
-// COURSE DOUBT ENDPOINTS
-export const courseDoubtEndpoints = {
-COURSE_DOUBT_API: BASE_URL + "/profile/course-doubt",
 }
