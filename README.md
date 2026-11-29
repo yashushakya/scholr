@@ -31,7 +31,7 @@ Not a tutorial clone — every architectural decision was made from scratch incl
 | 🔍 Public Verification | Every certificate verifiable by unique ID |
 | 📊 Analytics Dashboard | Enrollment + revenue charts via Recharts |
 | ✅ Integration Tests | 19 tests across auth, courses, certificates |
-| ✨ AI Course Description | Auto-generates course descriptions via Groq (Llama 3) based on title + tags |
+| ✨ AI Course Description | Auto-generates course descriptions via Groq (GPT-OSS) based on title + tags |
 | 🤖 Ask a Doubt | Students ask natural-language questions about a course and get answers grounded in the lecture videos (transcribed with Whisper, retrieved by embeddings). Enrolled students only |
 
 ---
@@ -52,7 +52,7 @@ Not a tutorial clone — every architectural decision was made from scratch incl
 
 ## Tech Stack
 
-`React` `Redux Toolkit` `Tailwind CSS` `Node.js` `Express` `MongoDB` `Mongoose` `JWT` `bcrypt` `Brevo` `Cloudinary` `Puppeteer` `Recharts` `Jest` `Supertest` `Groq (Llama 3 + Whisper)` `Gemini Embeddings`
+`React` `Redux Toolkit` `Tailwind CSS` `Node.js` `Express` `MongoDB` `Mongoose` `JWT` `bcrypt` `Brevo` `Cloudinary` `Puppeteer` `Recharts` `Jest` `Supertest` `Groq (GPT-OSS + Whisper)` `Gemini Embeddings`
 
 ---
 
@@ -84,14 +84,14 @@ Not a tutorial clone — every architectural decision was made from scratch incl
           ▼            ▼                ▼
    ┌────────────┐ ┌──────────────┐ ┌───────────────────┐
    │  MongoDB   │ │  Cloudinary  │ │  Groq + Gemini APIs │
-   │ (Database  │ │(Media Storage)│ │ (Whisper, Llama,    │
+   │ (Database  │ │(Media Storage)│ │ (Whisper, GPT-OSS,  │
    │ + vectors) │ └──────────────┘ │  embeddings)        │
    └────────────┘                   └────────────────────┘
 ```
 
 ### Ask a Doubt (RAG over lecture videos)
 
-When an instructor uploads a lecture, the server extracts the audio from Cloudinary, transcribes it with Groq Whisper and splits the transcript into timestamped chunks. Each chunk is embedded with the Gemini embedding API and stored in MongoDB (`TranscriptChunk`). When an enrolled student asks a question, the server checks enrollment, finds the closest chunks of that course by cosine similarity, and asks Groq's Llama to answer using only those excerpts, citing lecture and timestamp. Transcription runs in a background queue; progress is tracked in `SubSection.transcriptStatus`.
+When an instructor uploads a lecture, the server extracts the audio from Cloudinary, transcribes it with Groq Whisper and splits the transcript into timestamped chunks. Each chunk is embedded with the Gemini embedding API and stored in MongoDB (`TranscriptChunk`). When an enrolled student asks a question, the server checks enrollment, finds the closest chunks of that course by cosine similarity, and asks a Groq-hosted LLM (default `openai/gpt-oss-120b`) to answer using only those excerpts, citing lecture and timestamp. Transcription runs in a background queue; progress is tracked in `SubSection.transcriptStatus`.
 
 Required server env vars: `GROQ_API_KEY`, `GEMINI_API_KEY`. Optional: `GROQ_WHISPER_MODEL`, `GROQ_CHAT_MODEL`, `GEMINI_EMBEDDING_MODEL`.
 
