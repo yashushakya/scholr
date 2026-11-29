@@ -13,6 +13,7 @@ const {
   EDIT_COURSE_API,
   CREATE_SECTION_API,
   CREATE_SUBSECTION_API,
+  VIDEO_UPLOAD_SIGNATURE_API,
   UPDATE_SECTION_API,
   UPDATE_SUBSECTION_API,
   DELETE_SECTION_API,
@@ -151,6 +152,36 @@ export const createSection = async (data, token) => {
 }
 
 // create a subsection
+// Upload a lecture video straight from the browser to Cloudinary. The API is
+// hosted on Vercel, which rejects request bodies over ~4.5 MB, so videos must
+// not go through it. Returns { videoUrl, timeDuration }.
+export const uploadLectureVideo = async (file, token) => {
+  const sigRes = await apiConnector("GET", VIDEO_UPLOAD_SIGNATURE_API, null, {
+    Authorization: `Bearer ${token}`,
+  })
+  if (!sigRes?.data?.success) {
+    throw new Error("Could not prepare video upload")
+  }
+  const { signature, timestamp, folder, apiKey, cloudName } = sigRes.data.data
+
+  const form = new FormData()
+  form.append("file", file)
+  form.append("api_key", apiKey)
+  form.append("timestamp", timestamp)
+  form.append("signature", signature)
+  if (folder) form.append("folder", folder)
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`,
+    { method: "POST", body: form }
+  )
+  const body = await res.json()
+  if (!res.ok) {
+    throw new Error(body?.error?.message || "Video upload failed")
+  }
+  return { videoUrl: body.secure_url, timeDuration: `${body.duration ?? ""}` }
+}
+
 export const createSubSection = async (data, token) => {
   let result = null
   const toastId = toast.loading("Loading...")

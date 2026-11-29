@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from "react-redux"
 import {
   createSubSection,
   updateSubSection,
+  uploadLectureVideo,
 } from "../../../../../services/operations/courseDetailsAPI"
 import { setCourse } from "../../../../../slices/courseSlice"
 import IconBtn from "../../../../Common/IconBtn"
@@ -40,6 +41,25 @@ export default function SubSectionModal({
     }
   }, [])
 
+  // Upload the selected video to Cloudinary from the browser and add its URL
+  // to the form data. Returns false (after showing an error) if it fails.
+  const appendVideo = async (formData, video) => {
+    if (!(video instanceof File)) return true
+    const toastId = toast.loading("Uploading video...")
+    try {
+      const { videoUrl, timeDuration } = await uploadLectureVideo(video, token)
+      formData.append("videoUrl", videoUrl)
+      formData.append("timeDuration", timeDuration)
+      return true
+    } catch (error) {
+      console.log("LECTURE VIDEO UPLOAD ERROR............", error)
+      toast.error(error.message || "Video upload failed")
+      return false
+    } finally {
+      toast.dismiss(toastId)
+    }
+  }
+
   const isFormUpdated = () => {
     const currentValues = getValues()
     if (
@@ -61,9 +81,14 @@ export default function SubSectionModal({
       formData.append("title", currentValues.lectureTitle)
     if (currentValues.lectureDesc !== modalData.description)
       formData.append("description", currentValues.lectureDesc)
-    if (currentValues.lectureVideo !== modalData.videoUrl)
-      formData.append("video", currentValues.lectureVideo)
     setLoading(true)
+    if (
+      currentValues.lectureVideo !== modalData.videoUrl &&
+      !(await appendVideo(formData, currentValues.lectureVideo))
+    ) {
+      setLoading(false)
+      return
+    }
     const result = await updateSubSection(formData, token)
     if (result) {
       const updatedCourseContent = course.courseContent.map((section) =>
@@ -90,8 +115,11 @@ export default function SubSectionModal({
     formData.append("sectionId", modalData)
     formData.append("title", data.lectureTitle)
     formData.append("description", data.lectureDesc)
-    formData.append("video", data.lectureVideo)
     setLoading(true)
+    if (!(await appendVideo(formData, data.lectureVideo))) {
+      setLoading(false)
+      return
+    }
     const result = await createSubSection(formData, token)
     if (result) {
       const updatedCourseContent = course.courseContent.map((section) =>

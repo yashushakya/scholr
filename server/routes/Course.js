@@ -38,6 +38,7 @@ const {
   createSubSection,
   updateSubSection,
   deleteSubSection,
+  getVideoUploadSignature,
 } = require("../controllers/Subsection")
 
 // Rating Controllers Import
@@ -74,6 +75,8 @@ router.post("/updateSubSection", auth, isInstructor, updateSubSection)
 router.post("/deleteSubSection", auth, isInstructor, deleteSubSection)
 // Add a Sub Section to a Section
 router.post("/addSubSection", auth, isInstructor, createSubSection)
+// Signed params for uploading a lecture video directly to Cloudinary
+router.get("/videoUploadSignature", auth, isInstructor, getVideoUploadSignature)
 // Get all Courses Under a Specific Instructor
 router.get("/getInstructorCourses", auth, isInstructor, getInstructorCourses)
 // Get all Registered Courses
