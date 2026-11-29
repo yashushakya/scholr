@@ -6,6 +6,7 @@ import { RxCountdownTimer } from "react-icons/rx";
 import { useDispatch, useSelector } from "react-redux";
 import { sendOtp, signUp } from "../services/operations/authAPI";
 import { useNavigate } from "react-router-dom";
+import { getPendingSignupDocument } from "../utils/identityDocument";
 
 function VerifyEmail() {
   const [otp, setOtp] = useState("");
@@ -41,7 +42,8 @@ function VerifyEmail() {
         password,
         confirmPassword,
         otp,
-        navigate
+        navigate,
+        accountType === "Instructor" ? getPendingSignupDocument() : null
       )
     );
   };

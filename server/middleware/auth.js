@@ -111,3 +111,33 @@ exports.isInstructor = async (req, res, next) => {
     return res.status(500).json({ success: false, message: `User Role Can't be Verified` });
   }
 };
+
+// Instructor whose identity document an admin has approved. Use this on every
+// route that creates or changes course content.
+exports.isApprovedInstructor = async (req, res, next) => {
+  try {
+    const userDetails = await User.findOne({ email: req.user.email }).select(
+      "accountType verificationStatus"
+    );
+    if (!userDetails) {
+      return res.status(401).json({ success: false, message: "User not found" });
+    }
+    if (userDetails.accountType !== "Instructor") {
+      return res.status(401).json({ success: false, message: "This is a Protected Route for Instructor" });
+    }
+    if (userDetails.verificationStatus !== "approved") {
+      return res.status(403).json({
+        success: false,
+        code: "NOT_VERIFIED",
+        verificationStatus: userDetails.verificationStatus,
+        message:
+          userDetails.verificationStatus === "rejected"
+            ? "Your identity document was rejected. Upload a new one from your dashboard to continue."
+            : "Your identity document is still under review. You can add content once an admin approves it.",
+      });
+    }
+    next();
+  } catch (error) {
+    return res.status(500).json({ success: false, message: `User Role Can't be Verified` });
+  }
+};

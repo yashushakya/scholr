@@ -43,7 +43,8 @@ Not a tutorial clone — every architectural decision was made from scratch incl
 | Browse courses | ✅ | ✅ | ✅ |
 | Enroll | ✅ | ❌ | ❌ |
 | Ask a Doubt (AI Q&A) | ✅ | ❌ | ❌ |
-| Create courses | ❌ | ✅ | ❌ |
+| Create courses | ❌ | ✅ (after ID approval) | ❌ |
+| Approve instructor IDs | ❌ | ❌ | ✅ |
 | Manage categories | ❌ | ❌ | ✅ |
 | Download certificate | ✅ | ❌ | ❌ |
 | View analytics | ❌ | ✅ | ✅ |
@@ -95,6 +96,23 @@ When an instructor uploads a lecture, the server extracts the audio from Cloudin
 
 Required server env vars: `GROQ_API_KEY`, `GEMINI_API_KEY`. Optional: `GROQ_WHISPER_MODEL`, `GROQ_CHAT_MODEL`, `GEMINI_EMBEDDING_MODEL`.
 
+### Instructor identity verification
+
+Instructors attach an identity document (JPG, PNG or PDF, up to 5 MB) when they sign up. It is stored on Cloudinary as a private (`authenticated`) asset, with no public URL. The instructor starts as `pending` and can log in and see their dashboard, but every route that creates or edits course content returns `403 NOT_VERIFIED` until an admin approves them. Admins review documents at **Dashboard → Verify Instructors**, where each document opens through a signed link that expires after 5 minutes. A rejected instructor sees the reason and can upload a new document. Instructors get an email when they're approved or rejected.
+
+Admins cannot sign up. Create one from the server folder:
+
+```bash
+# ADMIN_EMAIL and ADMIN_PASSWORD (10+ chars) in server/.env, or pass flags:
+node scripts/createAdmin.js --email admin@example.com --password 'a-long-password'
+```
+
+If the email already belongs to an account, that account becomes an Admin; add `--reset-password` to also set the new password.
+
+**Existing databases:** run `node scripts/migrateInstructorVerification.js` once. Without it, instructors who signed up before this feature are blocked from editing their courses. The script marks them approved.
+
+Optional env var: `IDENTITY_DOCUMENT_FOLDER` (Cloudinary folder, default `Scholr/identity-documents`). For PDF documents to display, enable *Allow delivery of PDF and ZIP files* in the Cloudinary console (Settings → Security).
+
 ---
 
 ## API
@@ -110,7 +128,13 @@ POST   /api/v1/auth/signup                      → Register
 POST   /api/v1/auth/login                       → Login
 
 GET    /api/v1/course/getAllCourses             → Public listing
-POST   /api/v1/course/createCourse              → Instructor only
+POST   /api/v1/course/createCourse              → Approved instructors only
+
+POST   /api/v1/profile/identityDocument         → Instructor uploads a new identity document
+GET    /api/v1/admin/instructors?status=pending → Admin: list instructors by verification status
+GET    /api/v1/admin/instructors/:id/document   → Admin: short-lived signed link to the document
+POST   /api/v1/admin/instructors/:id/approve    → Admin: approve
+POST   /api/v1/admin/instructors/:id/reject     → Admin: reject (body: { reason })
 POST   /api/v1/course/generateDescription       → AI-generated description (Groq)
 
 POST   /api/v1/course/askDoubt                  → Ask a question about a course (enrolled students / owner only)

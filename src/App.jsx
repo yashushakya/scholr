@@ -17,6 +17,8 @@ import Instructor from "./components/core/Dashboard/Instructor"
 import MyCourses from "./components/core/Dashboard/MyCourses"
 import MyProfile from "./components/core/Dashboard/MyProfile"
 import Settings from "./components/core/Dashboard/Settings"
+import InstructorVerifications from "./components/core/Dashboard/Admin/InstructorVerifications"
+import RequireVerifiedInstructor from "./components/core/Dashboard/Verification/RequireVerifiedInstructor"
 import VideoDetails from "./components/core/ViewCourse/VideoDetails"
 import About from "./pages/About"
 import Catalog from "./pages/Catalog"
@@ -130,12 +132,30 @@ function App() {
             <>
               <Route path="dashboard/instructor" element={<Instructor />} />
               <Route path="dashboard/my-courses" element={<MyCourses />} />
-              <Route path="dashboard/add-course" element={<AddCourse />} />
+              <Route
+                path="dashboard/add-course"
+                element={
+                  <RequireVerifiedInstructor>
+                    <AddCourse />
+                  </RequireVerifiedInstructor>
+                }
+              />
               <Route
                 path="dashboard/edit-course/:courseId"
-                element={<EditCourse />}
+                element={
+                  <RequireVerifiedInstructor>
+                    <EditCourse />
+                  </RequireVerifiedInstructor>
+                }
               />
             </>
+          )}
+          {/* Route only for Admins */}
+          {user?.accountType === ACCOUNT_TYPE.ADMIN && (
+            <Route
+              path="dashboard/admin/verifications"
+              element={<InstructorVerifications />}
+            />
           )}
           {/* Route only for Students */}
           {user?.accountType === ACCOUNT_TYPE.STUDENT && (

@@ -36,6 +36,13 @@ export const sidebarLinks = [
     icon: "VscMortarBoard",
   },
   {
+    id: 8,
+    name: "Verify Instructors",
+    path: "/dashboard/admin/verifications",
+    type: ACCOUNT_TYPE.ADMIN,
+    icon: "VscVerified",
+  },
+  {
     id: 7,
     name: "Cart",
     path: "/dashboard/cart",

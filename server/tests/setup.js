@@ -15,6 +15,28 @@ jest.mock('../config/cloudinary', () => ({
   cloudinaryConnect: jest.fn()
 }))
 
+// ✅ Mock the private identity-document storage (validation stays real)
+jest.mock('../utils/identityDocument', () => {
+  const actual = jest.requireActual('../utils/identityDocument')
+  return {
+    ...actual,
+    uploadIdentityDocument: jest.fn(async (file, format) => {
+      actual.removeTempFile(file)
+      return {
+        publicId: `test/identity-${Date.now()}-${Math.random()}`,
+        resourceType: 'image',
+        format,
+        uploadedAt: new Date(),
+      }
+    }),
+    deleteIdentityDocument: jest.fn().mockResolvedValue(undefined),
+    getIdentityDocumentUrl: jest.fn(() => ({
+      url: 'https://example.test/signed-document',
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+    })),
+  }
+})
+
 // ✅ Mock puppeteer
 jest.mock('puppeteer', () => ({
   launch: jest.fn().mockResolvedValue({

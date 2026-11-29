@@ -37,9 +37,31 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
-    approved: {
-      type: Boolean,
-      default: true,
+    // Instructor identity verification. Students and admins never need it;
+    // a new instructor is "pending" until an admin approves the document.
+    // Only "approved" instructors can create or change course content.
+    verificationStatus: {
+      type: String,
+      enum: ["not_required", "pending", "approved", "rejected"],
+      default: "not_required",
+    },
+    // Stored privately on Cloudinary (type "authenticated"): there is no
+    // public URL, admins get a short-lived signed link instead.
+    identityDocument: {
+      publicId: { type: String },
+      resourceType: { type: String },
+      format: { type: String },
+      uploadedAt: { type: Date },
+    },
+    rejectionReason: {
+      type: String,
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+    },
+    reviewedAt: {
+      type: Date,
     },
     additionalDetails: {
       type: mongoose.Schema.Types.ObjectId,
