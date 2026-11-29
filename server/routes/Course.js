@@ -2,6 +2,8 @@
 const express = require("express")
 const router = express.Router()
 const { generateCourseDescription } = require("../controllers/Course")
+const { askDoubt, retryTranscript } = require("../controllers/courseDoubt")
+const { perUserLimit } = require("../utils/rateLimit")
 
 
 // Import the Controllers
@@ -104,5 +106,14 @@ router.post("/getCategoryPageDetails", categoryPageDetails)
 router.post("/createRating", auth, isStudent, createRating)
 router.get("/getAverageRating", getAverageRating)
 router.get("/getReviews", getAllRatingReview)
+
+// Doubt solving (RAG over lecture transcripts): enrolled students only
+router.post(
+  "/askDoubt",
+  auth,
+  perUserLimit({ max: 20, windowMs: 60 * 60 * 1000 }),
+  askDoubt
+)
+router.post("/retryTranscript", auth, isInstructor, retryTranscript)
 
 module.exports = router

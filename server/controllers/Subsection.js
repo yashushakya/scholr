@@ -2,6 +2,10 @@
 const Section = require("../models/Section")
 const SubSection = require("../models/Subsection")
 const { uploadImageToCloudinary } = require("../utils/imageUploader")
+const {
+  enqueueTranscription,
+  deleteChunksForSubSections,
+} = require("../utils/rag/ingest")
 
 // Create a new sub-section for a given section
 exports.createSubSection = async (req, res) => {
@@ -38,6 +42,11 @@ exports.createSubSection = async (req, res) => {
       { $push: { subSection: SubSectionDetails._id } },
       { new: true }
     ).populate("subSection")
+
+    // Build the transcript for AI doubt solving in the background
+    enqueueTranscription(SubSectionDetails._id).catch((e) =>
+      console.error("enqueueTranscription:", e.message)
+    )
 
     // Return the updated section in the response
     return res.status(200).json({ success: true, data: updatedSection })
@@ -82,6 +91,13 @@ exports.updateSubSection = async (req, res) => {
     }
 
     await subSection.save()
+    if (req.files && req.files.video !== undefined) {
+      // New video: the old transcript is stale
+      await deleteChunksForSubSections([subSection._id])
+      enqueueTranscription(subSection._id).catch((e) =>
+        console.error("enqueueTranscription:", e.message)
+      )
+    }
 
     // find updated section and return it
     const updatedSection = await Section.findById(sectionId).populate(
@@ -116,6 +132,7 @@ exports.deleteSubSection = async (req, res) => {
       }
     )
     const subSection = await SubSection.findByIdAndDelete({ _id: subSectionId })
+    await deleteChunksForSubSections([subSectionId])
 
     if (!subSection) {
       return res
