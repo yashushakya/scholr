@@ -39,10 +39,24 @@ const launchBrowser = async () => {
   }
 
   // Serverless (Vercel / Lambda)
+  // @sparticuz/chromium only unpacks the shared libs (libnspr4.so etc.) and sets
+  // LD_LIBRARY_PATH when it sees a Node 20/22 Lambda runtime. On Vercel (or Node 24)
+  // that detection can fail, so we declare the runtime ourselves.
+  if (!/nodejs(20|22)/.test(process.env.AWS_EXECUTION_ENV || "")) {
+    process.env.AWS_EXECUTION_ENV = "AWS_Lambda_nodejs22.x"
+  }
+
   const chromium = await loadChromium()
+  const packUrl = getChromiumPackUrl()
+  console.log("[certificate] node:", process.version, "pack:", packUrl)
+  const executablePath = await chromium.executablePath(packUrl)
+  console.log(
+    "[certificate] LD_LIBRARY_PATH:", process.env.LD_LIBRARY_PATH,
+    "| /tmp/al2023 exists:", require("fs").existsSync("/tmp/al2023")
+  )
   return puppeteer.launch({
     args: puppeteer.defaultArgs({ args: chromium.args, headless: "shell" }),
-    executablePath: await chromium.executablePath(getChromiumPackUrl()),
+    executablePath,
     headless: "shell",
   })
 }
