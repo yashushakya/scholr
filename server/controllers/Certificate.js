@@ -2,11 +2,50 @@
 const Certificate = require("../models/Certificate")
 const User = require("../models/User")
 const Course = require("../models/Course")
-const chromium = require("@sparticuz/chromium")
 
 // puppeteer-core (v24+) is ESM-only: require() of it crashes the whole server
 // on Vercel, so load it with import() only when a PDF is actually generated.
-const loadPuppeteer = async () => (await import("puppeteer-core")).default
+const loadPuppeteer = async () => {
+  const mod = await import("puppeteer-core")
+  return mod.default || mod
+}
+
+// @sparticuz/chromium-min: loaded lazily, works whether the package is CJS or ESM
+const loadChromium = async () => {
+  const mod = await import("@sparticuz/chromium-min")
+  return mod.default || mod
+}
+
+// The -min package ships no browser. It downloads a full pack (binary + the
+// shared libs like libnspr4.so) into /tmp on cold start. The pack version MUST
+// match the installed package version, so we read it from the package itself.
+// You can override the whole URL with the CHROMIUM_PACK_URL env var.
+const getChromiumPackUrl = () => {
+  if (process.env.CHROMIUM_PACK_URL) return process.env.CHROMIUM_PACK_URL
+  const { version } = require("@sparticuz/chromium-min/package.json")
+  return `https://github.com/Sparticuz/chromium/releases/download/v${version}/chromium-v${version}-pack.x64.tar`
+}
+
+const launchBrowser = async () => {
+  const puppeteer = await loadPuppeteer()
+
+  // Local development: point CHROME_PATH at your installed Chrome
+  if (process.env.CHROME_PATH) {
+    return puppeteer.launch({
+      executablePath: process.env.CHROME_PATH,
+      headless: true,
+      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+    })
+  }
+
+  // Serverless (Vercel / Lambda)
+  const chromium = await loadChromium()
+  return puppeteer.launch({
+    args: puppeteer.defaultArgs({ args: chromium.args, headless: "shell" }),
+    executablePath: await chromium.executablePath(getChromiumPackUrl()),
+    headless: "shell",
+  })
+}
 
 // Check if a certificate exists for this user + course
 // Used by the frontend to decide whether to show the Download button
@@ -73,26 +112,10 @@ exports.downloadCertificate = async (req, res) => {
       certificateId: certificate.certificateId,
     })
 
-    // browser = await puppeteer.launch({
-    //   args: chromium.args,
-    //   defaultViewport: chromium.defaultViewport,
-    //   executablePath: await chromium.executablePath(),
-    //   headless: chromium.headless,
-    // })
-    const puppeteer = await loadPuppeteer()
-    browser = process.env.CHROME_PATH
-  ? await puppeteer.launch({
-      executablePath: process.env.CHROME_PATH,
-      headless: true,
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-    })
-  : await puppeteer.launch({
-      args: chromium.args,
-      defaultViewport: chromium.defaultViewport,
-      executablePath: await chromium.executablePath(),
-      headless: chromium.headless,
-    })
+    browser = await launchBrowser()
+
     const page = await browser.newPage()
+    await page.setViewport({ width: 1056, height: 816 })
     await page.setContent(html, { waitUntil: "networkidle0" })
 
     const pdfBuffer = await page.pdf({
@@ -112,10 +135,10 @@ exports.downloadCertificate = async (req, res) => {
         "_"
       )}.pdf`,
     })
-    return res.send(pdfBuffer)
+    return res.send(Buffer.from(pdfBuffer))
   } catch (error) {
     console.error(error)
-    if (browser) await browser.close()
+    if (browser) await browser.close().catch(() => {})
     return res.status(500).json({ success: false, message: error.message })
   }
 }
