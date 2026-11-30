@@ -2,11 +2,8 @@
 const Certificate = require("../models/Certificate")
 const User = require("../models/User")
 const Course = require("../models/Course")
+const puppeteer = require("puppeteer-core")
 const chromium = require("@sparticuz/chromium")
-
-// puppeteer-core (v24+) is ESM-only: require() of it crashes the whole server
-// on Vercel, so load it with import() only when a PDF is actually generated.
-const loadPuppeteer = async () => (await import("puppeteer-core")).default
 
 // Check if a certificate exists for this user + course
 // Used by the frontend to decide whether to show the Download button
@@ -73,20 +70,7 @@ exports.downloadCertificate = async (req, res) => {
       certificateId: certificate.certificateId,
     })
 
-    // browser = await puppeteer.launch({
-    //   args: chromium.args,
-    //   defaultViewport: chromium.defaultViewport,
-    //   executablePath: await chromium.executablePath(),
-    //   headless: chromium.headless,
-    // })
-    const puppeteer = await loadPuppeteer()
-    browser = process.env.CHROME_PATH
-  ? await puppeteer.launch({
-      executablePath: process.env.CHROME_PATH,
-      headless: true,
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-    })
-  : await puppeteer.launch({
+    browser = await puppeteer.launch({
       args: chromium.args,
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
