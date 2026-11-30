@@ -1,9 +1,7 @@
-// server/controllers/certificate.js
+// server/controllers/Certificate.js
 const Certificate = require("../models/Certificate")
 const User = require("../models/User")
 const Course = require("../models/Course")
-const puppeteer = require("puppeteer-core")
-const chromium = require("@sparticuz/chromium")
 
 // Check if a certificate exists for this user + course
 // Used by the frontend to decide whether to show the Download button
@@ -69,6 +67,10 @@ exports.downloadCertificate = async (req, res) => {
       issuedDate,
       certificateId: certificate.certificateId,
     })
+
+    // ESM-only packages: loaded lazily so they can't crash server startup
+    const puppeteer = (await import("puppeteer-core")).default
+    const chromium = (await import("@sparticuz/chromium")).default
 
     browser = await puppeteer.launch({
       args: chromium.args,
